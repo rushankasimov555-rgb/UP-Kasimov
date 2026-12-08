@@ -26,6 +26,7 @@ CREATE TABLE Devices(
     Name TEXT NOT NULL,
     CONSTRAINT fk_Client FOREIGN KEY (Client_id) REFERENCES Client(id)
 )
+CREATE TYPE Status AS ENUM ('принятый', 'выполняемый', 'завершённый', 'отменённый ');
 
 CREATE TABLE Orders(
     id SERIAL PRIMARY KEY,
@@ -34,6 +35,7 @@ CREATE TABLE Orders(
     Devices_id INTEGER NOT NULL,
     Date_start DATE NOT NULL,
     Date_finish DATE,
+    Status статусы NOT NULL, 
     CONSTRAINT fk_Specialist FOREIGN KEY (Specialist_id) REFERENCES Specialist(id),
     CONSTRAINT fk_Catalog FOREIGN KEY (Catalog_id) REFERENCES Catalog(id),
     CONSTRAINT fk_Devices FOREIGN KEY (Devices_id) REFERENCES Devices(id),
