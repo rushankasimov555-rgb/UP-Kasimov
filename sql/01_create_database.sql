@@ -37,5 +37,4 @@ CREATE TABLE Orders(
     CONSTRAINT fk_Specialist FOREIGN KEY (Specialist_id) REFERENCES Specialist(id),
     CONSTRAINT fk_Catalog FOREIGN KEY (Catalog_id) REFERENCES Catalog(id),
     CONSTRAINT fk_Devices FOREIGN KEY (Devices_id) REFERENCES Devices(id),
-    CONSTRAINT chk_dates CHECK (Date_finish IS NULL OR Date_finish >= Date_start)
 )
