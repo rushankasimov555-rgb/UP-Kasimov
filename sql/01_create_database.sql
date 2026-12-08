@@ -1,28 +1,30 @@
 CREATE TABLE Client(
-     id SERIAL PRIMARY KEY,
-     Full_name VARCHAR(100) NOT NULL,
+    id SERIAL PRIMARY KEY,
+    Full_name VARCHAR(100) NOT NULL,
+    phone INT NOT NULL,
 )
 CREATE TABLE Services(
     id SERIAL PRIMARY KEY,
-    Name text NOT NULL UNIQUE,
-    Description text NOT NULL,
+    Name TEXT NOT NULL UNIQUE,
+    Description TEXT NOT NULL,
 )
 CREATE TABLE Specialist(
     id SERIAL PRIMARY KEY,
     Full_name VARCHAR(100) NOT NULL,
+    Phone INT NOT NULL,
 )
 
 CREATE TABLE Catalog(
     id SERIAL PRIMARY KEY,
     Services_id INTEGER NOT NULL,
-    CONSTRAINT fk_Services FOREIGN KEY (Services_id) REFERENCES Services(id)
+    CONSTRAINT fk_Services FOREIGN KEY (Services_id) REFERENCES Services(id),
 )
 
 CREATE TABLE Devices(
     id SERIAL PRIMARY KEY,
     Client_id INTEGER NOT NULL,
-    Name text NOT NULL,
-    CONSTRAINT fk_Client FOREIGN KEY (Client_id) REFERENCES Client(id)
+    Name TEXT NOT NULL,
+    CONSTRAINT fk_Client FOREIGN KEY (Client_id) REFERENCES Client(id),
 )
 
 CREATE TABLE Devices(
@@ -32,7 +34,7 @@ CREATE TABLE Devices(
     Devices_id INTEGER NOT NULL,
     Date_start DATE NOT NULL,
     Date_finish DATE,
-    CONSTRAINT fk_Specialist FOREIGN KEY (Specialist_id) REFERENCES Specialist(id)
-    CONSTRAINT fk_Catalog FOREIGN KEY (Catalog_id) REFERENCES Catalog(id)
-    CONSTRAINT fk_Devices FOREIGN KEY (Devices_id) REFERENCES Devices(id)
+    CONSTRAINT fk_Specialist FOREIGN KEY (Specialist_id) REFERENCES Specialist(id),
+    CONSTRAINT fk_Catalog FOREIGN KEY (Catalog_id) REFERENCES Catalog(id),
+    CONSTRAINT fk_Devices FOREIGN KEY (Devices_id) REFERENCES Devices(id),
 )
