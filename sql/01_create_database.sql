@@ -1,1 +1,1 @@
-CREATE DATABASE usersdb;
+CREATE DATABASE service;
