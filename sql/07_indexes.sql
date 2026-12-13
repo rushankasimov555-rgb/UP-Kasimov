@@ -1,8 +1,3 @@
--- 07_indexes.sql
--- Дополнительные индексы I01–I03 (не считая индексов первичных ключей и UNIQUE-ограничений).
--- Выполнять в базе service_center_db после 06_benchmark_data.sql под ролью-владельцем.
--- Планы «до» (evidence/plans_before.txt) сохраняются до выполнения этого скрипта.
-
 SET search_path TO service_center;
 
 -- I01. Внешний ключ repair_orders.device_id.

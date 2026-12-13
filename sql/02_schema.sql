@@ -1,8 +1,3 @@
--- 02_schema.sql
--- Схема, таблицы, ключи и ограничения базы service_center_db.
--- Выполнять в подключении к базе service_center_db под ролью-владельцем.
--- Пример: psql -d service_center_db -f sql/02_schema.sql
-
 CREATE SCHEMA service_center;
 
 -- Клиенты
