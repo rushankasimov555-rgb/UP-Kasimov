@@ -12,20 +12,20 @@ WHERE status IN ('accepted', 'in_progress')
   AND accepted_date BETWEEN CURRENT_DATE - 60 AND CURRENT_DATE
 ORDER BY accepted_date, order_id;
 
--- Q02. Поиск клиента по части имени (Петр) и устройства по части наименования (galaxy).
+-- Q02. Поиск клиента по части имени (Петр) и устройства по части наименования (samsung).
 SELECT 'client' AS entity, client_id AS id, full_name AS name
 FROM clients
 WHERE full_name ILIKE '%петр%'
 UNION ALL
-SELECT 'device', device_id, brand || ' ' || model
+SELECT 'device', device_id, device_type || ' ' || brand
 FROM devices
-WHERE brand || ' ' || model ILIKE '%galaxy%'
+WHERE device_type || ' ' || brand ILIKE '%samsung%'
 ORDER BY entity, id;
 
 -- Q03. Заказы с данными клиента, устройства и ответственного сотрудника (соединение четырёх таблиц).
 SELECT o.order_id, o.accepted_date, o.status,
        c.full_name AS client, c.phone AS client_phone,
-       d.device_type, d.brand, d.model,
+       d.device_type, d.brand,
        e.full_name AS employee
 FROM repair_orders o
 JOIN devices   d ON d.device_id   = o.device_id

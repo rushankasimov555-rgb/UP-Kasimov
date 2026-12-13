@@ -1,11 +1,19 @@
+-- 06_benchmark_data.sql
+-- Дополнительный нагрузочный набор данных для проверки индексов.
+-- Выполнять в базе service_center_db после 05_dml_transactions.sql под ролью-владельцем.
+-- Добавляется: 1000 клиентов, 2000 устройств, 12000 заказов (итого более 12000) и их позиции.
+-- Данные генерируются через generate_series; все ссылки берутся из существующих записей.
+-- Даты приёма заказов распределены на 900 дней от 2024-01-01 (фиксированные даты,
+-- результаты замеров не зависят от даты запуска). Нагрузочные заказы назначаются только
+-- сотрудникам, у которых уже есть заказы.
+
 SET search_path TO service_center;
 
 -- Нагрузочные клиенты и устройства (по два устройства на клиента)
 WITH new_clients AS (
-    INSERT INTO clients (full_name, phone, email, registered_at)
+    INSERT INTO clients (full_name, phone, registered_at)
     SELECT 'Нагрузочный клиент ' || g,
            '+7-901-' || lpad(g::text, 7, '0'),
-           'bench' || g || '@example.com',
            DATE '2024-01-01'
     FROM generate_series(1, 1000) AS g
     RETURNING client_id
@@ -14,12 +22,10 @@ numbered AS (
     SELECT client_id, row_number() OVER (ORDER BY client_id) AS rn
     FROM new_clients
 )
-INSERT INTO devices (client_id, device_type, brand, model, serial_number)
+INSERT INTO devices (client_id, device_type, brand)
 SELECT c.client_id,
        (ARRAY['Смартфон', 'Ноутбук', 'Планшет', 'Телевизор', 'Монитор'])[1 + (g % 5)],
-       (ARRAY['Samsung', 'Apple', 'Lenovo', 'Xiaomi', 'ASUS', 'HP'])[1 + (g % 6)],
-       'Нагрузочная модель ' || (g % 40),
-       'BN-' || lpad(g::text, 6, '0')
+       (ARRAY['Samsung', 'Apple', 'Lenovo', 'Xiaomi', 'ASUS', 'HP'])[1 + (g % 6)]
 FROM generate_series(1, 2000) AS g
 JOIN numbered c ON c.rn = ((g - 1) % 1000) + 1;
 
@@ -59,4 +65,6 @@ JOIN services s ON s.service_id = (SELECT array_agg(service_id ORDER BY service_
                                    [1 + ((o.order_id + j.j * 3) % (SELECT COUNT(*) FROM services))]
 WHERE o.problem_description LIKE 'Нагрузочный заказ %'
   AND j.j <= (o.order_id % 3);
+
+-- Статистика для планировщика перед замерами «до» создания индексов
 ANALYZE;

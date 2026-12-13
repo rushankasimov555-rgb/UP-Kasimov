@@ -1,3 +1,12 @@
+-- 08_roles.sql
+-- Роли и права доступа. Выполнять в базе service_center_db под ролью-владельцем
+-- (нужны право CREATEROLE и владение объектами) после 07_indexes.sql.
+-- Пароли в скрипте НЕ задаются: назначьте их локально после выполнения скрипта
+-- командой \password sc_operator и \password sc_observer в psql (см. README).
+-- Имена ролей уникальны для общего сервера; при конфликте имён замените префикс sc_.
+
+-- Прикладные роли: без суперпользователя, без CREATEDB, CREATEROLE, REPLICATION и BYPASSRLS,
+-- не владеют объектами и не входят ни в какие другие роли (повышенные права не наследуются).
 CREATE ROLE sc_operator LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sc_observer LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 
