@@ -38,7 +38,11 @@ UP_11_01_Фамилия/
 
 Команды выполняются из каталога проекта. Если параметры подключения отличаются, добавьте `-h`, `-p`, `-U`.
 
-```
+```\
+sudo service postgresql start
+sudo su - postgres
+createdb service_center_db
+cd /workspaces/UP_11_Kasimov
 psql -d postgres          -f sql/01_create_database.sql
 psql -d service_center_db -f sql/02_schema.sql
 psql -d service_center_db -f sql/03_seed.sql
