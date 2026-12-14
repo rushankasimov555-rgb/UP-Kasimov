@@ -21,7 +21,7 @@
 ## Структура проекта
 
 ```
-UP_11_01_Фамилия/
+UP_11_Касимов/
 ├── README.md
 ├── design/        erd.pdf, data_dictionary.md
 ├── sql/           01_create_database.sql … 08_roles.sql
