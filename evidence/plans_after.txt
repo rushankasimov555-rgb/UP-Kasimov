@@ -1,0 +1,119 @@
+ПЛАНЫ ВЫПОЛНЕНИЯ ПОСЛЕ СОЗДАНИЯ ДОПОЛНИТЕЛЬНЫХ ИНДЕКСОВ (sql/07_indexes.sql)
+СУБД: PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit
+Дата выполнения: 2026-12-13 21:18 UTC
+Данные: нагрузочный набор (sql/06_benchmark_data.sql), перед замерами выполнен ANALYZE.
+Каждый запрос выполнялся дважды подряд; сохранён результат второго выполнения (кэш прогрет).
+Настройки планировщика не изменялись.
+
+==================================================================
+P1. Заказы устройства с device_id = 1500 и стоимость каждого заказа
+------------------------------------------------------------------
+Запрос:
+SELECT o.order_id, o.accepted_date, o.status, COALESCE(SUM(i.quantity * i.unit_price), 0) AS total_cost
+FROM repair_orders o
+LEFT JOIN order_items i ON i.order_id = o.order_id
+WHERE o.device_id = 1500
+GROUP BY o.order_id, o.accepted_date, o.status
+ORDER BY o.accepted_date, o.order_id
+;
+
+EXPLAIN (ANALYZE, BUFFERS):
+                                                                         QUERY PLAN                                                                         
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=95.37..95.38 rows=6 width=50) (actual time=0.131..0.133 rows=6 loops=1)
+   Sort Key: o.accepted_date, o.order_id
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=38
+   ->  GroupAggregate  (cost=95.07..95.29 rows=6 width=50) (actual time=0.112..0.119 rows=6 loops=1)
+         Group Key: o.order_id
+         Buffers: shared hit=32
+         ->  Sort  (cost=95.07..95.10 rows=12 width=27) (actual time=0.102..0.103 rows=12 loops=1)
+               Sort Key: o.order_id
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=32
+               ->  Nested Loop Left Join  (cost=8.63..94.85 rows=12 width=27) (actual time=0.027..0.092 rows=12 loops=1)
+                     Buffers: shared hit=32
+                     ->  Bitmap Heap Scan on repair_orders o  (cost=4.33..24.87 rows=6 width=18) (actual time=0.016..0.029 rows=6 loops=1)
+                           Recheck Cond: (device_id = 1500)
+                           Heap Blocks: exact=6
+                           Buffers: shared hit=8
+                           ->  Bitmap Index Scan on idx_repair_orders_device_id  (cost=0.00..4.33 rows=6 width=0) (actual time=0.009..0.009 rows=6 loops=1)
+                                 Index Cond: (device_id = 1500)
+                                 Buffers: shared hit=2
+                     ->  Bitmap Heap Scan on order_items i  (cost=4.30..11.64 rows=2 width=13) (actual time=0.007..0.009 rows=2 loops=6)
+                           Recheck Cond: (order_id = o.order_id)
+                           Heap Blocks: exact=12
+                           Buffers: shared hit=24
+                           ->  Bitmap Index Scan on pk_order_items  (cost=0.00..4.30 rows=2 width=0) (actual time=0.005..0.005 rows=2 loops=6)
+                                 Index Cond: (order_id = o.order_id)
+                                 Buffers: shared hit=12
+ Planning:
+   Buffers: shared hit=205
+ Planning Time: 0.627 ms
+ Execution Time: 0.175 ms
+(31 rows)
+
+
+Контроль результата выборки (число строк и md5 содержимого):
+ rows_count |            result_md5            
+------------+----------------------------------
+          6 | bc8b918f8c33710dcefe37084d6c7920
+(1 row)
+
+
+==================================================================
+P2. Заказы в статусе in_progress с плановой датой с 2025-03-01 по 2025-03-14
+------------------------------------------------------------------
+Запрос:
+SELECT order_id, device_id, planned_date
+FROM repair_orders
+WHERE status = 'in_progress' AND planned_date BETWEEN DATE '2025-03-01' AND DATE '2025-03-14'
+ORDER BY planned_date, order_id
+;
+
+EXPLAIN (ANALYZE, BUFFERS):
+                                                                      QUERY PLAN                                                                      
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=96.60..96.70 rows=39 width=12) (actual time=0.070..0.070 rows=13 loops=1)
+   Sort Key: planned_date, order_id
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=21
+   ->  Bitmap Heap Scan on repair_orders  (cost=4.78..95.57 rows=39 width=12) (actual time=0.018..0.051 rows=13 loops=1)
+         Recheck Cond: (((status)::text = 'in_progress'::text) AND (planned_date >= '2025-03-01'::date) AND (planned_date <= '2025-03-14'::date))
+         Heap Blocks: exact=13
+         Buffers: shared hit=15
+         ->  Bitmap Index Scan on idx_repair_orders_status_planned_date  (cost=0.00..4.77 rows=39 width=0) (actual time=0.010..0.010 rows=13 loops=1)
+               Index Cond: (((status)::text = 'in_progress'::text) AND (planned_date >= '2025-03-01'::date) AND (planned_date <= '2025-03-14'::date))
+               Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=150
+ Planning Time: 0.352 ms
+ Execution Time: 0.108 ms
+(15 rows)
+
+
+Контроль результата выборки (число строк и md5 содержимого):
+ rows_count |            result_md5            
+------------+----------------------------------
+         13 | 03208f0a20b04ad705d9f5417803e4c3
+(1 row)
+
+
+==================================================================
+Индексы таблиц схемы service_center:
+   tablename   |               indexname               |                                                       indexdef                                                        
+---------------+---------------------------------------+-----------------------------------------------------------------------------------------------------------------------
+ clients       | pk_clients                            | CREATE UNIQUE INDEX pk_clients ON service_center.clients USING btree (client_id)
+ clients       | uq_clients_phone                      | CREATE UNIQUE INDEX uq_clients_phone ON service_center.clients USING btree (phone)
+ devices       | pk_devices                            | CREATE UNIQUE INDEX pk_devices ON service_center.devices USING btree (device_id)
+ employees     | pk_employees                          | CREATE UNIQUE INDEX pk_employees ON service_center.employees USING btree (employee_id)
+ employees     | uq_employees_phone                    | CREATE UNIQUE INDEX uq_employees_phone ON service_center.employees USING btree (phone)
+ order_items   | pk_order_items                        | CREATE UNIQUE INDEX pk_order_items ON service_center.order_items USING btree (order_id, service_id)
+ repair_orders | idx_repair_orders_accepted_date       | CREATE INDEX idx_repair_orders_accepted_date ON service_center.repair_orders USING btree (accepted_date)
+ repair_orders | idx_repair_orders_device_id           | CREATE INDEX idx_repair_orders_device_id ON service_center.repair_orders USING btree (device_id)
+ repair_orders | idx_repair_orders_status_planned_date | CREATE INDEX idx_repair_orders_status_planned_date ON service_center.repair_orders USING btree (status, planned_date)
+ repair_orders | pk_repair_orders                      | CREATE UNIQUE INDEX pk_repair_orders ON service_center.repair_orders USING btree (order_id)
+ services      | pk_services                           | CREATE UNIQUE INDEX pk_services ON service_center.services USING btree (service_id)
+ services      | uq_services_name                      | CREATE UNIQUE INDEX uq_services_name ON service_center.services USING btree (service_name)
+(12 rows)
+
